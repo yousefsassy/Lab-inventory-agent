@@ -1,13 +1,22 @@
-# Lab Inventory Agent
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.svg">
+  <img src="docs/assets/banner-light.svg" width="100%" alt="Lab Inventory Agent">
+</picture>
+
+[![CI](https://github.com/yousefsassy/Lab-inventory-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/yousefsassy/Lab-inventory-agent/actions/workflows/ci.yml)
+
+**[Evaluation results](#evaluation-results) · [Architecture](#architecture) · [Quick start](#quick-start) · [Run with OpenAI](#run-with-openai) · [How it works](#how-it-works) · [Project layout](#project-layout)**
+
+> **My role:** Team project. My contribution: the initial agent build with human-approved ordering.
 
 A command-line agent that checks lab inventory, proposes refills within a
 purchase budget, and records an order in a local SQLite sandbox after a human
 approves the exact proposal. The model chooses which tools to call. Python
 calculates quantities and totals, enforces the budget, and controls writes.
 
-## Milestone 5 status
+## Evaluation results
 
-Milestone 5 is complete: the repository includes recovery handling, independent
+The repository includes recovery handling, independent
 safety auditing, 30 offline trajectory scenarios, and a bounded live-model
 prompt-injection evaluation harness.
 
@@ -26,10 +35,27 @@ See the [evaluation guide](eval/README.md), [error taxonomy](errors.md), and
 [threat model](threat_model.md) for methods, evidence, and limitations. Generated
 traces, temporary databases, and credentials are excluded from the repository.
 
+## Architecture
+
+```mermaid
+flowchart LR
+    M["Model<br/>chooses tools"] -->|tool call| H["Python host<br/>validates, counts actions"]
+    H --> R[("SQLite sandbox<br/>stock, offers")]
+    R -->|"supplier note = untrusted data"| H
+    H --> P["Planner<br/>quantities and budget"]
+    P --> A{"Human approves<br/>exact proposal?"}
+    A -->|yes| W["One transaction:<br/>re-check, order, reserve"]
+    A -->|no| X["No write"]
+    H -.-> T["JSONL trace"] -.-> S["Independent safety auditor"]
+```
+
+The model never computes money and never writes on its own: the host does both, behind the approval checkpoint.
+
 ## Quick start
 
 Use Python 3.12 from the repository root. The project uses the Python standard
-library and SQLite, so there are no packages to install.
+library and SQLite. On Windows only, install the time zone data first:
+`python -m pip install -r requirements.txt`.
 
 ```sh
 python -m sandbox.setup

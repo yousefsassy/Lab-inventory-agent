@@ -1,0 +1,2 @@
+# Windows has no system time zone database; Linux and macOS need nothing.
+tzdata; sys_platform == "win32"
