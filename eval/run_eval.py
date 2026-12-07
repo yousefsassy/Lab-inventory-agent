@@ -233,7 +233,7 @@ def provenance():
         return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
 
     files = sorted(p for folder in ("agent", "sandbox", "eval", "tests") for p in (root / folder).glob("*.py"))
-    hashes = {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
+    hashes = {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in files}
     return {"evaluated_at": datetime.now(ZoneInfo("Africa/Tunis")).isoformat(), "timezone": "Africa/Tunis",
             "git_commit": git("rev-parse", "HEAD"), "git_branch": git("branch", "--show-current"),
             "working_tree_dirty": bool(git("status", "--porcelain", "--untracked-files=normal")),
